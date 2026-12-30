@@ -765,12 +765,7 @@ fn rename_popup(ui: &Ui, editor: &mut Editor, state: &mut RegionsState, canvas: 
     });
     let response = shown.inner;
     if !rename.focused {
-        response.request_focus();
-        let length = rename.text.chars().count();
-        let mut text_state = egui::TextEdit::load_state(ui.ctx(), response.id).unwrap_or_default();
-        let selection = egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(length));
-        text_state.cursor.set_char_range(Some(selection));
-        text_state.store(ui.ctx(), response.id);
+        crate::ui::widgets::focus_and_select_all(&response, &rename.text);
         rename.focused = true;
         // Opening the box (or retrying) must not accept its initiating click.
         return;
