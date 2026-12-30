@@ -61,7 +61,7 @@ impl InputBox {
             field = field.font(theme::interface(12.0));
             let field_response = ui.add(field);
             if !self.focused {
-                field_response.request_focus();
+                widgets::focus_and_select_all(&field_response, &self.text);
                 self.focused = true;
             }
             if field_response.changed() && self.text_is_invalid() {

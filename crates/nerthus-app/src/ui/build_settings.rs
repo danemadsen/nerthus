@@ -1147,6 +1147,7 @@ mod tests {
                 editor.document.finish_value_edit();
             }
             show(ui.ctx(), editor, state, &mut Vec::new());
+            tool_window::note_keyboard(ui.ctx());
             if finishes {
                 editor.document.finish_value_edit();
             }
@@ -1193,6 +1194,29 @@ mod tests {
     fn assert_field_text(context: &egui::Context, editor: &mut Editor, state: &mut Option<BuildSettingsState>, expected: &str) {
         let (shapes, _) = frame(context, LARGE, editor, state, Vec::new());
         assert!(texts(&shapes).any(|text| text.galley.text() == expected), "the field does not show {expected:?}");
+    }
+
+    #[test]
+    fn save_as_selects_the_profile_name_and_accepts_typing_without_a_second_click() {
+        let context = context();
+        let mut editor = Editor::new(Document::new());
+        editor.document.save_build_profile("Original");
+        let mut settings = BuildSettingsState::new(SettingsTab::Profiles);
+        settings.profile = Some("Original".to_string());
+        let mut state = Some(settings);
+        let (shapes, _) = settle(&context, LARGE, &mut editor, &mut state);
+        let button = texts(&shapes).find(|text| text.galley.text() == "Save As...").unwrap();
+        let pos = button.visual_bounding_rect().center();
+        for pressed in [true, false] {
+            let click = Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+            frame(&context, LARGE, &mut editor, &mut state, vec![Event::PointerMoved(pos), click]);
+        }
+        assert!(context.text_edit_focused());
+        type_character(&context, &mut editor, &mut state, Key::B, "b");
+        frame(&context, LARGE, &mut editor, &mut state, vec![key_event(Key::Enter, true)]);
+        assert!(editor.document.build_profiles().contains(&"b".to_string()));
+        assert!(state.unwrap().profile_name.is_none());
+        assert!(!context.text_edit_focused());
     }
 
     #[test]

@@ -10,6 +10,17 @@ use crate::icons;
 use crate::theme;
 use crate::ui::{menu_keys, title_bar};
 
+/// Give a newly opened name field the keyboard and select its current name.
+pub fn focus_and_select_all(response: &Response, text: &str) {
+    use egui::text::{CCursor, CCursorRange};
+
+    response.request_focus();
+    let mut state = egui::TextEdit::load_state(&response.ctx, response.id).unwrap_or_default();
+    let selection = CCursorRange::two(CCursor::new(0), CCursor::new(text.chars().count()));
+    state.cursor.set_char_range(Some(selection));
+    state.store(&response.ctx, response.id);
+}
+
 /// `Toolbar.ButtonSize` as the size theme has it.
 pub fn toolbar_button(ui: &Ui) -> f32 {
     theme::sizes(ui.ctx()).toolbar_button

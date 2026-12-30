@@ -227,7 +227,14 @@ pub fn close_requested(ctx: &Context, window: Id) -> bool {
 /// is drawn.
 pub fn note_keyboard(ctx: &Context) {
     let focused = ctx.memory(|memory| memory.focused());
-    let layer = focused.and_then(|id| ctx.read_response(id)).map(|response| response.layer_id);
+    let layer = focused.and_then(|id| ctx.read_response(id)).map(|response| {
+        // read_response replays the opening click as a click outside the
+        // newly focused field. Recording its layer must not take focus away.
+        if ctx.memory(|memory| memory.focused().is_none()) {
+            response.request_focus();
+        }
+        response.layer_id
+    });
     ctx.data_mut(|data| data.insert_temp(keyboard_id(), layer));
 }
 

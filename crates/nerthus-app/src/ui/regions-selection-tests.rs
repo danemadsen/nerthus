@@ -46,6 +46,7 @@ impl TestCanvas {
             let outer = Rect::from_min_size(ui.next_widget_position(), Vec2::splat(side));
             self.canvas = outer.shrink(1.5);
             canvas(ui, &mut self.editor, &mut self.state, &mut commands);
+            crate::ui::tool_window::note_keyboard(ui.ctx());
         });
         let shapes = std::mem::take(&mut output.shapes);
         output.drop_without_applying_deltas();
@@ -77,6 +78,26 @@ impl TestCanvas {
         let name = &self.names[index];
         self.editor.document.regions().into_iter().find(|region| &region.name == name).unwrap()
     }
+}
+
+#[test]
+fn rename_takes_the_opening_click_and_escape_discards_the_replacement() {
+    let mut view = TestCanvas::new();
+    let point = view.overlap();
+    view.button(point, true, egui::Modifiers::NONE);
+    let name = view.names[1].clone();
+    view.state.renaming = Some(Rename { region: name.clone(), text: name.clone(), focused: false });
+    view.button(point, false, egui::Modifiers::NONE);
+    assert!(view.context.text_edit_focused());
+    view.frame(vec![egui::Event::Text("b".into())], egui::Modifiers::NONE);
+    assert_eq!(view.state.renaming.as_ref().unwrap().text, "b");
+    let escape = egui::Event::Key {
+        key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE,
+    };
+    view.frame(vec![escape], egui::Modifiers::NONE);
+    assert!(view.state.renaming.is_none());
+    assert_eq!(view.region(1).name, name);
+    assert!(!view.context.text_edit_focused());
 }
 
 #[test]
